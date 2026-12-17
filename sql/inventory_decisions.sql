@@ -53,20 +53,31 @@ policy AS (
         CASE abc_class WHEN 'A' THEN 2.05 WHEN 'B' THEN 1.65 ELSE 1.28 END AS service_factor
     FROM segmented
 ),
+buffers AS (
+    SELECT
+        *,
+        CEIL(service_factor * std_monthly_demand * SQRT(lead_time_days / 30.0)) AS safety_stock_units
+    FROM policy
+),
 calculated AS (
     SELECT
         *,
-        CEIL(service_factor * std_monthly_demand * SQRT(lead_time_days / 30.0)) AS safety_stock_units,
-        CEIL(avg_monthly_demand * (lead_time_days / 30.0)
-            + service_factor * std_monthly_demand * SQRT(lead_time_days / 30.0)) AS reorder_point_units,
+        CEIL(avg_monthly_demand * (lead_time_days / 30.0) + safety_stock_units) AS reorder_point_units,
         CEIL(SQRT((2 * annual_demand_units * order_cost_inr)
             / (unit_cost_inr * holding_rate))) AS eoq_units
-    FROM policy
+    FROM buffers
 )
 SELECT * FROM calculated;
 
 
--- Replenishment queue.
+-- Replenishment review queue.
+WITH candidates AS (
+    SELECT
+        *,
+        current_stock_units + on_order_units AS inventory_position_units,
+        current_stock_units < avg_monthly_demand * (lead_time_days / 30.0) AS stockout_risk
+    FROM inventory_policy
+)
 SELECT
     sku_id,
     product_name,
@@ -77,12 +88,14 @@ SELECT
     reorder_point_units,
     eoq_units,
     CASE
-        WHEN current_stock_units + on_order_units <= reorder_point_units
-        THEN GREATEST(0, CEIL(reorder_point_units + eoq_units - current_stock_units - on_order_units))
+        WHEN inventory_position_units <= reorder_point_units
+        THEN GREATEST(0, CEIL(reorder_point_units + eoq_units - inventory_position_units))
         ELSE 0
-    END AS recommended_order_units
-FROM inventory_policy
-ORDER BY recommended_order_units DESC, annual_consumption_value_inr DESC;
+    END AS recommended_order_units,
+    stockout_risk
+FROM candidates
+WHERE stockout_risk OR inventory_position_units <= reorder_point_units
+ORDER BY stockout_risk DESC, recommended_order_units DESC, annual_consumption_value_inr DESC, sku_id;
 
 
 -- Working-capital review queue. Excess is a review signal, not an automatic disposal order.

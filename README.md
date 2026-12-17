@@ -1,6 +1,6 @@
 # FMCG inventory control tower
 
-This project turns demand and stock data into two practical lists: what needs to be ordered now and what excess stock needs review.
+This project uses demand and stock data to flag products that need a replenishment or excess-stock review.
 
 ## What I was trying to solve
 
@@ -19,12 +19,12 @@ The 36 products in the model have different sales value and demand stability. On
 ## Current output
 
 - Inventory value: **₹2.80 million**
-- Products in the order queue: **9**
+- Products in the replenishment review queue: **9**
 - Products already at stockout risk: **6**
 - Suggested order quantity: **11,277 units**
 - Inventory flagged for excess review: **₹1.16 million**
 
-The stockout-risk products come first. Excess stock is a review queue, not an automatic disposal decision.
+The six products at risk of running out come first. Eight products have a suggested order. The ninth already has stock on order, so check when it will arrive. Review excess stock before deciding what to do with it.
 
 ## Tools used
 

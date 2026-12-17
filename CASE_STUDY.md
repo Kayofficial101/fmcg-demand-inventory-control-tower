@@ -6,7 +6,7 @@ The model covers 36 SKUs with different value and demand patterns. A single repl
 
 ## Readout
 
-Current inventory is **INR 2.80 million**. Nine SKUs enter the order queue, including six already below expected lead-time demand. The suggested orders total **11,277 units**. Another **INR 1.16 million** is flagged for an excess-stock review.
+Current inventory is **INR 2.80 million**. Nine SKUs need a replenishment review, including six already below expected lead-time demand. The model suggests **11,277 units** across eight SKUs. The ninth needs an inbound delivery check. Another **INR 1.16 million** is flagged for an excess-stock review.
 
 ## Planner sequence
 
